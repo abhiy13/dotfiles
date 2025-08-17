@@ -168,7 +168,7 @@ install_essentials() {
     install_package "vim" "vim" "vim" "vim"
     install_package "neovim" "neovim" "neovim" "neovim"
     install_package "zsh" "zsh" "zsh" "zsh"
-    install_package "neofetch" "neofetch" "neofetch" "neofetch"
+    install_package "fastfetch" "fastfetch" "fastfetch" "fastfetch"
 }
 
 # Install Node.js
@@ -233,11 +233,31 @@ install_terminal_apps() {
             install_package "lazygit" "lazygit" "lazygit" "lazygit"
             ;;
         *)
-            log_warning "Please install Alacritty and Lazygit manually"
+            log_warning "Please install Alacritty, Lazygit and Fastfetch manually"
             log_info "Alacritty: https://github.com/alacritty/alacritty"
             log_info "Lazygit: https://github.com/jesseduffield/lazygit"
+            log_info "Fastfetch: https://github.com/fastfetch-cli/fastfetch"
             ;;
     esac
+}
+
+# Install Aerospace (macOS only)
+install_aerospace() {
+    if [ "$OS" != "macos" ]; then
+        log_info "Non-macOS system detected; skipping Aerospace installation"
+        return
+    fi
+
+    # Check if Aerospace cask is already installed
+    if brew list --cask | grep -q "^aerospace$"; then
+        log_success "Aerospace already installed"
+    else
+        log_step "Installing Aerospace..."
+        brew install --cask nikitabobko/tap/aerospace
+    fi
+
+    # Ensure config directory exists
+    mkdir -p "$HOME/.config/aerospace"
 }
 
 # Install shell enhancements
@@ -332,34 +352,65 @@ setup_shell() {
     fi
 }
 
-# Install Neovim plugins
+# Install and setup Neovim (LazyVim)
 setup_neovim() {
-    log_info "Setting up Neovim with NvChad..."
-    
-    # Backup existing Neovim configuration if it exists and isn't our config
-    if [ -d "$HOME/.config/nvim" ] && [ ! -L "$HOME/.config/nvim" ]; then
-        log_info "Backing up existing Neovim config to ~/.config/nvim.backup"
-        mv "$HOME/.config/nvim" "$HOME/.config/nvim.backup"
+    log_info "Setting up Neovim with LazyVim..."
+
+    local ts
+    ts=$(date +%Y%m%d%H%M%S)
+
+    # Because `.config` is symlinked to this repo, operate directly in the repo
+    local repo_config_root="$PWD/.config"
+    local repo_nvim_dir="$repo_config_root/nvim"
+    local backup_dir="$repo_config_root/nvim.backup.$ts"
+    local overlay_dir="$backup_dir/overlay"
+
+    # Backup existing repo Neovim config if present
+    if [ -d "$repo_nvim_dir" ]; then
+        log_info "Backing up existing repo Neovim config to $backup_dir"
+        mv "$repo_nvim_dir" "$backup_dir"
     fi
-    
-    # Remove existing Neovim data to ensure clean install
-    if [ -d "$HOME/.local/share/nvim" ]; then
-        log_info "Cleaning existing Neovim data for fresh NvChad install"
-        rm -rf "$HOME/.local/share/nvim"
+
+    # Clone LazyVim starter into repo `.config/nvim`
+    log_step "Cloning LazyVim starter..."
+    git clone --depth 1 https://github.com/LazyVim/starter "$repo_nvim_dir" >/dev/null 2>&1 || {
+        log_error "Failed to clone LazyVim starter"
+        return
+    }
+    rm -rf "$repo_nvim_dir/.git"
+
+    # Copy old files back without overwriting; conflicts go to backup overlay
+    if [ -d "$backup_dir" ]; then
+        log_info "Copying previous config files into the new LazyVim tree (no overwrites)..."
+        mkdir -p "$overlay_dir"
+        # Iterate over backup contents and place files either into new tree or overlay on conflict
+        while IFS= read -r -d '' src; do
+            rel_path="${src#"$backup_dir/"}"
+            dest="$repo_nvim_dir/$rel_path"
+            if [ -d "$src" ]; then
+                mkdir -p "$dest"
+            else
+                if [ -e "$dest" ]; then
+                    mkdir -p "$(dirname "$overlay_dir/$rel_path")"
+                    cp "$src" "$overlay_dir/$rel_path"
+                else
+                    mkdir -p "$(dirname "$dest")"
+                    cp "$src" "$dest"
+                fi
+            fi
+        done < <(find "$backup_dir" -mindepth 1 -print0)
+        log_success "Previous config copied. Conflicts, if any, saved under $overlay_dir"
     fi
-    
-    # Install NvChad if our config exists
-    if [ -f "$HOME/.config/nvim/init.lua" ]; then
-        log_step "Installing NvChad and plugins..."
-        nvim --headless "+Lazy! sync" +qa 2>/dev/null || log_warning "NvChad installation may have issues, please run :Lazy sync manually in nvim"
-        
-        log_step "Installing LSP servers and tools with Mason..."
-        nvim --headless "+MasonInstallAll" +qa 2>/dev/null || log_warning "Mason installation may have issues, please run :MasonInstallAll manually in nvim"
-        
-        log_success "NvChad setup complete"
+
+    # Headless install of plugins
+    if command -v nvim >/dev/null 2>&1; then
+        log_step "Installing LazyVim plugins (headless)..."
+        nvim --headless "+Lazy! sync" +qa 2>/dev/null || log_warning "LazyVim plugin install may have issues; open nvim and run :Lazy sync"
     else
-        log_warning "Neovim config not found, skipping NvChad installation"
+        log_warning "Neovim not found; skipping plugin installation"
     fi
+
+    log_success "LazyVim setup complete"
 }
 
 # Print final summary
@@ -375,9 +426,11 @@ print_summary() {
     log_info "Tools installed/configured:"
     echo "   - Oh My Zsh with zsh-syntax-highlighting"
     echo "   - Starship prompt"
-    echo "   - Neovim with configuration"
+    echo "   - Neovim (LazyVim)"
     echo "   - Alacritty terminal (if available for your system)"
     echo "   - Lazygit (if available for your system)"
+    echo "   - Fastfetch"
+    echo "   - Aerospace (macOS only)"
     echo "   - NVM and Node.js"
     echo "   - Bun"
     echo ""
@@ -394,6 +447,7 @@ main() {
     install_essentials
     install_nodejs
     install_terminal_apps
+    install_aerospace
     install_shell_enhancements
     install_dev_tools
     setup_dotfiles

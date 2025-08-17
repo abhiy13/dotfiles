@@ -15,16 +15,16 @@ chmod +x setup.sh
 
 - Zsh with Oh My Zsh
 - Starship prompt
-- Neovim with NvChad configuration
+- Neovim with LazyVim configuration
 - Alacritty terminal
 - Lazygit
 - Node.js and NVM
 - Bun
-- Neofetch system info tool
+- Fastfetch system info tool
 
-## NvChad Features
+## LazyVim Features
 
-- Modern Neovim configuration framework
+- Modern Neovim configuration
 - Pre-configured LSP, syntax highlighting, and autocomplete
 - Beautiful UI with themes and statusline
 - File explorer, fuzzy finder, and git integration
@@ -45,40 +45,40 @@ The setup script will install these automatically, but if needed manually:
 ### macOS (Homebrew)
 
 ```bash
-brew install git vim neovim zsh node alacritty lazygit neofetch
+brew install git vim neovim zsh node alacritty lazygit fastfetch
 ```
 
 ### Ubuntu/Debian (APT)
 
 ```bash
 sudo apt update
-sudo apt install git vim neovim zsh nodejs npm curl neofetch
+sudo apt install git vim neovim zsh nodejs npm curl fastfetch
 # Alacritty via snap: sudo snap install alacritty --classic
 ```
 
 ### Fedora (DNF)
 
 ```bash
-sudo dnf install git vim neovim zsh nodejs npm curl neofetch
+sudo dnf install git vim neovim zsh nodejs npm curl fastfetch
 ```
 
 ### CentOS/RHEL (YUM)
 
 ```bash
-sudo yum install git vim neovim zsh nodejs npm curl neofetch
+sudo yum install git vim neovim zsh nodejs npm curl fastfetch
 ```
 
 ### Arch Linux (Pacman)
 
 ```bash
-sudo pacman -S git vim neovim zsh nodejs npm curl alacritty lazygit neofetch
+sudo pacman -S git vim neovim zsh nodejs npm curl alacritty lazygit fastfetch
 ```
 
 ## Manual Setup
 
 If the script fails, install these packages manually:
 
-- git, vim, neovim, zsh, nodejs, neofetch
+- git, vim, neovim, zsh, nodejs, fastfetch
 
 Then run:
 
@@ -96,7 +96,7 @@ ln -s ~/.dotfiles/.config ~/.config
 # Set zsh as default
 chsh -s $(which zsh)
 
-# Install NvChad
+# Install LazyVim
 nvim --headless "+Lazy! sync" +qa
 
 # Install LSP servers and tools
@@ -106,7 +106,7 @@ nvim --headless "+MasonInstallAll" +qa
 ## Customization
 
 Edit `.zshrc` for shell customization.
-Edit `.config/nvim/lua/custom/` for NvChad customization.
+Edit `.config/nvim` for LazyVim customization.
 Edit `.config/alacritty/alacritty.toml` for terminal settings.
 
 ### This README.md is generated using an LLM
