@@ -10,3 +10,7 @@ vim.g.lazyvim_python_ruff = "ruff"
 
 vim.opt.writebackup = false
 vim.opt.backup = false
+
+if vim.g.neovide then
+  vim.o.guifont = "JetBrainsMono Nerd Font:h13"
+end
